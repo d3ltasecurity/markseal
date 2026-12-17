@@ -111,6 +111,39 @@ fn test_html_export_strips_xss_payloads() {
 }
 
 #[test]
+fn test_html_export_blocks_remote_images() {
+    // Opening an export must not contact any server: a remote image would tell its host
+    // the reader's IP address and when the file was opened.
+    let _guard = TEST_MUTEX.lock().unwrap();
+    let temp_dir = std::env::temp_dir().join("mf_test_remote_img");
+    let _ = fs::create_dir_all(&temp_dir);
+    set_workspace_root_inner(temp_dir.to_str().unwrap()).unwrap();
+
+    let out_html = temp_dir.join("markseal_remote_img_test.html");
+    let path_str = out_html.to_str().unwrap().to_string();
+
+    export_to_html(
+        path_str.clone(),
+        "# Note\n![pixel](https://tracker.example/p.gif)".into(),
+        "Note".into(),
+        "dark".into(),
+    )
+        .unwrap();
+
+    let exported = fs::read_to_string(&out_html).unwrap();
+    let csp_start = exported.find("Content-Security-Policy").expect("export has a CSP");
+    let csp_line = &exported[csp_start..exported[csp_start..].find('>').unwrap() + csp_start];
+    assert!(csp_line.contains("default-src 'none'"));
+    assert!(csp_line.contains("img-src data:;"), "only inline images may load: {csp_line}");
+    assert!(!csp_line.contains("https:"), "remote images must be blocked: {csp_line}");
+    assert!(!csp_line.contains("http:"), "remote images must be blocked: {csp_line}");
+
+    let _ = fs::remove_file(out_html);
+    set_active_workspace_bound(None);
+    let _ = fs::remove_dir_all(&temp_dir);
+}
+
+#[test]
 fn test_non_dialog_outside_path_rejected() {
     let _guard = TEST_MUTEX.lock().unwrap();
     clear_dialog_authorized_paths();

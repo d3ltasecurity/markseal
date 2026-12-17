@@ -134,7 +134,10 @@ outside it overwritten.
 ### 4. HTML export sanitization
 Exported HTML is generated with `pulldown-cmark` and then sanitized with
 `ammonia`; the document title is HTML-entity-escaped. Script tags and event
-handlers (e.g. `onerror=`) are stripped (covered by tests).
+handlers (e.g. `onerror=`) are stripped (covered by tests). The exported file
+carries its own CSP, `default-src 'none'; img-src data:`, so opening it loads
+nothing from the network (covered by a test). Exporting or printing an
+*encrypted* note asks for confirmation first, because the output is plaintext.
 
 ### 5. Content Security Policy
 The production CSP is locked down: `script-src 'self'` (no `unsafe-eval`),

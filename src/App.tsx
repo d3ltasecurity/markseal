@@ -308,6 +308,8 @@ export default function App() {
   const [vaultBusy, setVaultBusy] = useState(false);
 
   const [confirmClosePath, setConfirmClosePath] = useState<string | null>(null);
+  // Export or print of an encrypted note writes readable text, so it is confirmed first.
+  const [confirmPlainOut, setConfirmPlainOut] = useState<{ kind: "export" | "print"; path: string } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   // Bumped to rebuild the editor when a tab's content changes underneath it without a path change.
   const [editorEpoch, setEditorEpoch] = useState(0);
@@ -356,7 +358,7 @@ export default function App() {
 
   const activeTab = tabs.find((t) => t.path === activeTabPath) || tabs[0];
   const anyModalOpen =
-      paletteOpen || isSearchOpen || vaultModal.mode !== null || confirmClosePath !== null;
+      paletteOpen || isSearchOpen || vaultModal.mode !== null || confirmClosePath !== null || confirmPlainOut !== null;
 
   const notify = useCallback((message: string, tone: Tone = "info") => {
     setStatus((prev) => ({ message, tone, id: prev.id + 1 }));
@@ -1020,6 +1022,7 @@ export default function App() {
       setPaletteOpen(false);
       setIsSearchOpen(false);
       setConfirmClosePath(null);
+      setConfirmPlainOut(null);
       setMenuOpen(false);
 
       const clipboardCleared = reason === "panic" ? await clearClipboard() : false;
@@ -1263,8 +1266,12 @@ export default function App() {
     closeTabNow(pathToClose);
   };
 
-  const handleExportHtml = async () => {
+  const handleExportHtml = async (confirmedPlaintext = false) => {
     if (!activeTab) return;
+    if (activeTab.isEncrypted && !confirmedPlaintext) {
+      setConfirmPlainOut({ kind: "export", path: activeTab.path });
+      return;
+    }
     const latestMarkdown = syncCurrentEditorContent();
     const defaultHtmlName = `${activeTab.name.replace(/(\.md)?(\.enc)?$/i, "")}.html`;
 
@@ -1292,7 +1299,11 @@ export default function App() {
     }
   };
 
-  const handlePrintPdf = () => {
+  const handlePrintPdf = (confirmedPlaintext = false) => {
+    if (activeTab?.isEncrypted && !confirmedPlaintext) {
+      setConfirmPlainOut({ kind: "print", path: activeTab.path });
+      return;
+    }
     window.print();
   };
 
@@ -1406,7 +1417,7 @@ export default function App() {
         },
         { id: "search", group: "Actions", label: "Search workspace", keywords: "find grep", shortcut: "Ctrl+Shift+F", icon: <Search size={16} />, run: openSearch },
         { id: "export", group: "Actions", label: "Export HTML", keywords: "sanitized standalone", shortcut: "Ctrl+E", icon: <FileCode2 size={16} />, run: () => void handleExportHtml() },
-        { id: "print", group: "Actions", label: "Print / save as PDF", shortcut: "Ctrl+P", icon: <Printer size={16} />, run: handlePrintPdf },
+        { id: "print", group: "Actions", label: "Print / save as PDF", shortcut: "Ctrl+P", icon: <Printer size={16} />, run: () => handlePrintPdf() },
         { id: "close", group: "Actions", label: "Close tab", shortcut: "Ctrl+W", icon: <X size={16} />, run: () => handleCloseTab(activeTabPath) },
         { id: "zen", group: "View", label: zen ? "Exit focus mode" : "Enter focus mode", keywords: "zen distraction free", shortcut: "Ctrl+\\", icon: zen ? <Minimize2 size={16} /> : <Maximize2 size={16} />, run: () => setZen((z) => !z) },
         { id: "sidebar", group: "View", label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar", keywords: "explorer outline panel", shortcut: "Ctrl+Shift+E", icon: <PanelLeft size={16} />, run: () => setSidebarCollapsed((c) => !c) },
@@ -1557,6 +1568,7 @@ export default function App() {
       else if (paletteOpen) closePalette();
       else if (isSearchOpen) closeSearch();
       else if (confirmClosePath !== null) setConfirmClosePath(null);
+      else if (confirmPlainOut !== null) setConfirmPlainOut(null);
       else if (vaultModal.mode) closeVault();
       else if (zen) setZen(false);
       else return;
@@ -1725,7 +1737,7 @@ export default function App() {
                       <span className="mi-label">Export sanitized HTML</span>
                       <span className="kbd">Ctrl+E</span>
                     </button>
-                    <button className="menu-item" role="menuitem" onClick={() => runMenu(handlePrintPdf)}>
+                    <button className="menu-item" role="menuitem" onClick={() => runMenu(() => handlePrintPdf())}>
                       <Printer size={15} />
                       <span className="mi-label">Print / save as PDF</span>
                       <span className="kbd">Ctrl+P</span>
@@ -2332,6 +2344,55 @@ export default function App() {
                         }}
                     >
                       Discard &amp; close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+        )}
+
+        {/* Export / print of an encrypted note leaves the vault as readable text */}
+        {confirmPlainOut && (
+            <div
+                className="modal-backdrop"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setConfirmPlainOut(null);
+                }}
+            >
+              <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="plainout-title">
+                <div className="modal-body">
+                  <div className="modal-head">
+                    <div className="modal-icon is-danger">
+                      <TriangleAlert size={18} />
+                    </div>
+                    <div>
+                      <h3 className="modal-title" id="plainout-title">
+                        {confirmPlainOut.kind === "export" ? "Export without encryption?" : "Print without encryption?"}
+                      </h3>
+                      <p className="modal-sub">
+                        This note is encrypted, but{" "}
+                        {confirmPlainOut.kind === "export"
+                          ? "the HTML file will hold its text unencrypted. Anyone who opens that file can read it."
+                          : "the printout or PDF will hold its text unencrypted. Anyone who gets it can read it."}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="modal-actions">
+                    <button className="btn" onClick={() => setConfirmPlainOut(null)} autoFocus>
+                      Cancel
+                    </button>
+                    <button
+                        className="btn btn-danger"
+                        onClick={() => {
+                          const { kind, path } = confirmPlainOut;
+                          setConfirmPlainOut(null);
+                          // Only for the note that was asked about; a switch of tab or a lock cancels it.
+                          if (activeTab?.path !== path || !activeTab.isEncrypted) return;
+                          if (kind === "export") void handleExportHtml(true);
+                          else window.setTimeout(() => handlePrintPdf(true), 0);
+                        }}
+                    >
+                      {confirmPlainOut.kind === "export" ? "Export anyway" : "Print anyway"}
                     </button>
                   </div>
                 </div>

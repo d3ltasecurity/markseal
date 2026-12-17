@@ -6,7 +6,7 @@ There is no account and no cloud, and Markseal itself sends nothing anywhere.
 
 Built with Tauri v2 (Rust), React 19 and Milkdown Crepe.
 
-> **Status: 0.2.0 public preview.** Tested on Windows 11 only. The installer is
+> **Status: 0.2.1 public preview.** Tested on Windows 11 only. The installer is
 > not code-signed yet, so Windows shows a SmartScreen warning on first run. Read
 > [What is not ready yet](#what-is-not-ready-yet) before you trust it with
 > important notes, and keep backups.
@@ -67,10 +67,10 @@ note is gone.
 
 ## Install
 
-Markseal 0.2.0 supports **Windows 11**. Windows 10 and macOS have not been
+Markseal 0.2.1 supports **Windows 11**. Windows 10 and macOS have not been
 tested.
 
-1. Download `Markseal_0.2.0_x64-setup.exe` and `SHA256SUMS` from the Releases
+1. Download `Markseal_0.2.1_x64-setup.exe` and `SHA256SUMS` from the Releases
    page of this repository.
 2. Check the download (see below).
 3. Run the installer. It installs for the current user and does not need
@@ -83,7 +83,7 @@ tested.
 In PowerShell, in the folder with the downloaded file:
 
 ```powershell
-Get-FileHash .\Markseal_0.2.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Markseal_0.2.1_x64-setup.exe -Algorithm SHA256
 ```
 
 The hash must be the same as the line for that file in `SHA256SUMS`. If it is

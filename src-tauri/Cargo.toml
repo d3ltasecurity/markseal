@@ -1,6 +1,6 @@
 [package]
 name = "markseal"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first, offline Markdown editor with per-note encryption (AES-256-GCM, Argon2id)"
 authors = ["D3lta Security"]
 license = "MIT"

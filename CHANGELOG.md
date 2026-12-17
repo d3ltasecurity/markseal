@@ -4,9 +4,10 @@ All notable changes to Markseal are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - Unreleased
+## [0.2.1] - Unreleased
 
 First public preview. Windows 11 only; the installer is not code-signed.
+(0.2.0 was built as a draft but never published; its changes are part of this release.)
 
 ### Added
 
@@ -56,6 +57,14 @@ First public preview. Windows 11 only; the installer is not code-signed.
   start-up requests to Microsoft that Chromium's network log can see. One
   connection made by the runtime itself remains and cannot be switched off by
   an application; see "Known limitations" in `SECURITY.md`.
+
+### Privacy
+
+- Exporting or printing an encrypted note now asks first, because the HTML
+  file, printout or PDF holds the note's text unencrypted.
+- Exported HTML no longer loads images from the internet. Before this, opening
+  an export could tell the image's server the reader's IP address and when the
+  file was opened. Only images embedded in the file itself are shown.
 
 ### Known issues
 
