@@ -52,6 +52,11 @@ First public preview. Windows 11 only; the installer is not code-signed.
   window as hidden (found in the installer test).
 - HTML export sanitiser `ammonia` updated 4.2.4 -> 4.2.5 (RUSTSEC-2026-0533:
   mutation XSS through embedded SVG and MathML).
+- `dompurify` updated 3.4.17 -> 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j,
+  high). Used by the editor and the diagram renderer.
+- `serde_json` updated 1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, -0650, -0659),
+  `url` 2.5.8 -> 2.5.9 (RUSTSEC-2026-0592) and `cookie` 0.18.2 -> 0.18.4
+  (RUSTSEC-2026-0594). `serde` moved off the yanked 1.0.229.
 - The WebView2 runtime is started with background networking, component
   updates and proxy auto-detection switched off. This removes the runtime's own
   start-up requests to Microsoft that Chromium's network log can see. One
